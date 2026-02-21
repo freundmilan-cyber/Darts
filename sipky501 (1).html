@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Šipky 501</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131f;
+    --card: #1a1a2e;
+    --accent: #e63946;
+    --gold: #ffd700;
+    --silver: #c0c0c0;
+    --bronze: #cd7f32;
+    --blue: #64a0ff;
+    --green: #2dc653;
+    --text: #f0f0f0;
+    --muted: #8888aa;
+    --border: #2a2a4a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(circle at 15% 85%, rgba(230,57,70,0.1) 0%, transparent 50%),
+      radial-gradient(circle at 85% 15%, rgba(45,198,83,0.07) 0%, transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── SETUP SCREEN ── */
+  .setup-screen {
+    display: flex; position: fixed; inset: 0;
+    background: var(--bg); z-index: 300;
+    flex-direction: column; align-items: center; justify-content: center;
+    padding: 30px 24px;
+  }
+  .setup-screen.hidden { display: none; }
+
+  .setup-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem; color: var(--accent);
+    letter-spacing: 5px; text-align: center;
+    text-shadow: 0 0 40px rgba(230,57,70,0.5);
+    margin-bottom: 4px;
+  }
+  .setup-sub {
+    color: var(--muted); font-size: 1rem;
+    letter-spacing: 3px; margin-bottom: 28px; text-align: center;
+    text-transform: uppercase;
+  }
+  .setup-form { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 16px; }
+
+  .setup-section-label {
+    font-size: 0.85rem; color: var(--muted);
+    letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px;
+  }
+
+  .count-selector { display: flex; gap: 10px; }
+  .count-btn {
+    flex: 1; background: var(--card);
+    border: 2px solid var(--border); border-radius: 14px;
+    color: var(--muted); font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem; padding: 12px 0; cursor: pointer;
+    transition: all 0.15s; touch-action: manipulation;
+  }
+  .count-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(230,57,70,0.1); }
+  .count-btn:active { transform: scale(0.95); }
+
+  .setup-field label {
+    display: block; font-size: 0.85rem; color: var(--muted);
+    letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .setup-field input {
+    width: 100%; background: var(--card);
+    border: 2px solid var(--border); border-radius: 12px;
+    color: var(--text); font-family: 'Rajdhani', sans-serif;
+    font-size: 1.3rem; font-weight: 600; padding: 13px 16px; outline: none;
+  }
+  .setup-field input:focus { border-color: var(--accent); }
+
+  .btn-start {
+    background: var(--accent); color: white;
+    border: none; border-radius: 14px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem; letter-spacing: 4px;
+    padding: 16px; margin-top: 6px; cursor: pointer;
+    touch-action: manipulation; transition: all 0.15s;
+    text-align: center; width: 100%;
+  }
+  .btn-start:active { transform: scale(0.97); background: #c62b38; }
+
+  /* ── MAIN APP ── */
+  .app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; }
+
+  header {
+    text-align: center; padding: 14px 16px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.4rem; letter-spacing: 4px;
+    color: var(--accent); line-height: 1;
+    text-shadow: 0 0 30px rgba(230,57,70,0.4);
+  }
+  header .subtitle {
+    font-size: 0.9rem; color: var(--muted);
+    letter-spacing: 3px; text-transform: uppercase;
+  }
+
+  /* Turn bar */
+  .turn-bar {
+    background: var(--surface);
+    border-bottom: 3px solid var(--accent);
+    padding: 10px 18px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .turn-bar .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
+  .turn-bar .player-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem; color: var(--gold); letter-spacing: 2px;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+  .turn-bar .round-info { font-size: 1rem; color: var(--muted); font-weight: 600; }
+
+  /* Player cards */
+  .players { display: flex; flex-direction: column; }
+
+  .player-card {
+    background: var(--card); border-bottom: 1px solid var(--border);
+    padding: 12px 18px; display: flex; align-items: center; gap: 14px;
+    transition: background 0.3s; position: relative; overflow: hidden;
+    border-left: 4px solid transparent;
+  }
+  .player-card.active { background: #1e1e34; border-left-color: var(--accent); }
+  .player-card.active::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(230,57,70,0.07), transparent);
+    pointer-events: none;
+  }
+  .player-card.winner { border-left-color: var(--gold); }
+
+  .player-num {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; flex-shrink: 0;
+  }
+  .player-card:nth-child(1) .player-num { background: rgba(230,57,70,0.2); color: var(--accent); border: 2px solid var(--accent); }
+  .player-card:nth-child(2) .player-num { background: rgba(45,198,83,0.2); color: var(--green); border: 2px solid var(--green); }
+  .player-card:nth-child(3) .player-num { background: rgba(255,215,0,0.15); color: var(--gold); border: 2px solid var(--gold); }
+  .player-card:nth-child(4) .player-num { background: rgba(100,160,255,0.18); color: var(--blue); border: 2px solid var(--blue); }
+
+  .player-info { flex: 1; min-width: 0; }
+  .player-info .name { font-weight: 700; font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-info .stats { font-size: 0.82rem; color: var(--muted); margin-top: 1px; }
+
+  .score-block { text-align: right; flex-shrink: 0; }
+  .score-big {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.8rem; line-height: 1; letter-spacing: 1px;
+  }
+  .score-big.danger { color: var(--accent); }
+  .score-big.safe { color: var(--green); }
+  .score-big.normal { color: var(--text); }
+  .score-label { font-size: 0.78rem; color: var(--muted); }
+
+  /* ── INPUT PANEL (fixed bottom) ── */
+  .input-panel {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    background: var(--surface); border-top: 2px solid var(--border);
+    padding: 10px 14px 20px; z-index: 100;
+  }
+
+  .input-who {
+    font-size: 0.95rem; font-weight: 700; color: var(--gold);
+    text-align: center; margin-bottom: 8px;
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+
+  /* Big score display */
+  .score-display {
+    background: var(--card); border: 2px solid var(--border);
+    border-radius: 14px; text-align: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem; color: var(--muted);
+    padding: 4px 12px; margin-bottom: 10px;
+    min-height: 68px; display: flex; align-items: center; justify-content: center;
+    letter-spacing: 4px; transition: border-color 0.2s, color 0.2s;
+  }
+  .score-display.has-value { border-color: var(--accent); color: var(--accent); }
+  .score-display.error { border-color: #ff4444; color: #ff4444; animation: shake 0.3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  /* Numpad */
+  .numpad {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 7px; margin-bottom: 8px;
+  }
+  .np {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text);
+    font-family: 'Bebas Neue', sans-serif; font-size: 2rem;
+    padding: 13px 4px; text-align: center;
+    cursor: pointer; touch-action: manipulation;
+    transition: all 0.12s; user-select: none;
+  }
+  .np:active { background: #262640; transform: scale(0.92); }
+  .np.np-del { color: var(--accent); font-size: 1.6rem; }
+
+  /* Quick scores */
+  .quick-row {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 6px; margin-bottom: 8px;
+  }
+  .qs {
+    background: rgba(230,57,70,0.1); border: 1px solid rgba(230,57,70,0.3);
+    border-radius: 10px; color: var(--accent);
+    font-family: 'Rajdhani', sans-serif; font-weight: 700;
+    font-size: 1.1rem; padding: 9px 4px; text-align: center;
+    cursor: pointer; touch-action: manipulation; transition: all 0.12s;
+  }
+  .qs:active { background: var(--accent); color: white; transform: scale(0.93); }
+
+  /* Action buttons */
+  .action-row { display: flex; gap: 10px; }
+  .btn-undo {
+    background: var(--card); border: 2px solid var(--border);
+    border-radius: 12px; color: var(--muted);
+    font-family: 'Rajdhani', sans-serif; font-weight: 700;
+    font-size: 1.1rem; padding: 14px 16px;
+    cursor: pointer; touch-action: manipulation; transition: all 0.12s; flex-shrink: 0;
+  }
+  .btn-undo:active { background: #222235; transform: scale(0.95); }
+  .btn-confirm {
+    flex: 1; background: var(--accent); border: none;
+    border-radius: 12px; color: white;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem;
+    letter-spacing: 3px; padding: 14px;
+    cursor: pointer; touch-action: manipulation; transition: all 0.12s;
+  }
+  .btn-confirm:active { background: #c62b38; transform: scale(0.97); }
+
+  /* History */
+  .history-toggle {
+    background: var(--surface); border: none; border-bottom: 1px solid var(--border);
+    color: var(--muted); font-family: 'Rajdhani', sans-serif;
+    font-size: 0.9rem; letter-spacing: 2px; text-transform: uppercase;
+    width: 100%; padding: 11px 18px; text-align: left;
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+  }
+  .history-list { background: var(--surface); border-bottom: 1px solid var(--border); max-height: 0; overflow: hidden; transition: max-height 0.3s; }
+  .history-list.open { max-height: 200px; overflow-y: auto; }
+  .history-item {
+    padding: 10px 18px; font-size: 0.95rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; color: var(--muted);
+  }
+  .history-item span:last-child { color: var(--text); font-weight: 600; }
+
+  .bottom-spacer { height: 390px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: 42%; left: 50%; transform: translate(-50%, -50%) scale(0);
+    background: var(--card); border: 2px solid var(--accent);
+    border-radius: 18px; padding: 22px 36px; text-align: center;
+    z-index: 999; transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none; min-width: 240px;
+  }
+  .toast.show { transform: translate(-50%, -50%) scale(1); }
+  .toast-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--accent); letter-spacing: 3px; }
+  .toast-msg { font-size: 1rem; color: var(--muted); margin-top: 4px; }
+
+  /* End screen */
+  .end-screen {
+    display: none; position: fixed; inset: 0;
+    background: rgba(10,10,15,0.97); z-index: 200;
+    flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center;
+  }
+  .end-screen.show { display: flex; }
+  .end-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 4rem;
+    color: var(--gold); letter-spacing: 6px;
+    text-shadow: 0 0 50px rgba(255,215,0,0.5); margin-bottom: 6px;
+  }
+  .end-sub { color: var(--muted); letter-spacing: 2px; font-size: 0.9rem; margin-bottom: 28px; }
+
+  .results { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px; }
+  .result-row {
+    background: var(--card); border-radius: 14px;
+    padding: 16px 20px; display: flex; align-items: center; gap: 16px;
+    border: 1px solid var(--border);
+  }
+  .result-row.first { border-color: var(--gold); background: rgba(255,215,0,0.07); }
+  .result-row.second { border-color: var(--silver); }
+  .result-row.third { border-color: var(--bronze); }
+  .result-row.fourth { border-color: var(--blue); }
+  .result-place { font-family: 'Bebas Neue', sans-serif; font-size: 2.2rem; width: 44px; text-align: center; }
+  .first .result-place { color: var(--gold); }
+  .second .result-place { color: var(--silver); }
+  .third .result-place { color: var(--bronze); }
+  .fourth .result-place { color: var(--blue); }
+  .result-info { flex: 1; text-align: left; }
+  .result-info .rname { font-weight: 700; font-size: 1.2rem; }
+  .result-info .rstat { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+  .result-score { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--muted); }
+  .first .result-score { color: var(--gold); }
+
+  .btn-restart {
+    background: var(--accent); color: white; border: none;
+    border-radius: 14px; font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem; letter-spacing: 4px; padding: 16px 50px;
+    cursor: pointer; touch-action: manipulation; transition: all 0.15s;
+  }
+  .btn-restart:active { transform: scale(0.97); background: #c62b38; }
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div class="setup-screen" id="setupScreen">
+  <div class="setup-title">🎯 ŠIPKY</div>
+  <div class="setup-sub">HRA 501</div>
+  <div class="setup-form">
+    <div>
+      <div class="setup-section-label">Počet hráčů</div>
+      <div class="count-selector">
+        <button class="count-btn" onclick="setCount(2)">2</button>
+        <button class="count-btn" onclick="setCount(3)">3</button>
+        <button class="count-btn active" onclick="setCount(4)">4</button>
+      </div>
+    </div>
+    <div class="setup-field">
+      <label>Hráč 1</label>
+      <input type="text" id="name1" placeholder="Jméno hráče" maxlength="12">
+    </div>
+    <div class="setup-field">
+      <label>Hráč 2</label>
+      <input type="text" id="name2" placeholder="Jméno hráče" maxlength="12">
+    </div>
+    <div class="setup-field" id="field3">
+      <label>Hráč 3</label>
+      <input type="text" id="name3" placeholder="Jméno hráče" maxlength="12">
+    </div>
+    <div class="setup-field" id="field4">
+      <label>Hráč 4</label>
+      <input type="text" id="name4" placeholder="Jméno hráče" maxlength="12">
+    </div>
+    <button class="btn-start" onclick="startGame()">SPUSTIT HRU ▶</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="mainApp" style="display:none">
+  <header>
+    <h1>🎯 501</h1>
+    <div class="subtitle" id="mainSubtitle">Šipky · 4 Hráči</div>
+  </header>
+
+  <div class="turn-bar">
+    <div>
+      <div class="label">Na tahu</div>
+      <div class="player-name" id="currentName">–</div>
+    </div>
+    <div class="round-info" id="roundInfo">Kolo 1</div>
+  </div>
+
+  <div class="players" id="playersContainer"></div>
+
+  <button class="history-toggle" onclick="toggleHistory()">
+    <span>📋 Historie kol</span>
+    <span id="histArrow">▼</span>
+  </button>
+  <div class="history-list" id="historyList"></div>
+
+  <div class="bottom-spacer"></div>
+
+  <!-- Fixed input panel -->
+  <div class="input-panel">
+    <div class="input-who" id="inputWho">–</div>
+
+    <div class="score-display" id="scoreDisplay">–</div>
+
+    <div class="numpad">
+      <button class="np" onclick="numpadPress(1)">1</button>
+      <button class="np" onclick="numpadPress(2)">2</button>
+      <button class="np" onclick="numpadPress(3)">3</button>
+      <button class="np" onclick="numpadPress(4)">4</button>
+      <button class="np" onclick="numpadPress(5)">5</button>
+      <button class="np" onclick="numpadPress(6)">6</button>
+      <button class="np" onclick="numpadPress(7)">7</button>
+      <button class="np" onclick="numpadPress(8)">8</button>
+      <button class="np" onclick="numpadPress(9)">9</button>
+      <button class="np" onclick="numpadPress(0)">0</button>
+      <button class="np" onclick="numpadPress('00')">00</button>
+      <button class="np np-del" onclick="numpadDel()">⌫</button>
+    </div>
+
+    <div class="quick-row">
+      <button class="qs" onclick="setQuick(26)">26</button>
+      <button class="qs" onclick="setQuick(41)">41</button>
+      <button class="qs" onclick="setQuick(60)">60</button>
+      <button class="qs" onclick="setQuick(100)">100</button>
+      <button class="qs" onclick="setQuick(140)">140</button>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-undo" onclick="undoLast()">↩ Zpět</button>
+      <button class="btn-confirm" onclick="confirmScore()">POTVRDIT</button>
+    </div>
+  </div>
+</div>
+
+<!-- END SCREEN -->
+<div class="end-screen" id="endScreen">
+  <div class="end-title">🏆 KONEC</div>
+  <div class="end-sub">VÝSLEDKY · ŠIPKY 501</div>
+  <div class="results" id="resultsContainer"></div>
+  <button class="btn-restart" onclick="restartGame()">NOVÁ HRA</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-title" id="toastTitle"></div>
+  <div class="toast-msg" id="toastMsg"></div>
+</div>
+
+<script>
+  let players = [];
+  let currentPlayer = 0;
+  let roundNumber = 1;
+  let history = [];
+  let gameOver = false;
+  let historyOpen = false;
+  let playerCount = 4;
+  let currentInput = '';
+
+  function setCount(n) {
+    playerCount = n;
+    document.querySelectorAll('.count-btn').forEach((b, i) => b.classList.toggle('active', i === n - 2));
+    document.getElementById('field3').style.display = n >= 3 ? '' : 'none';
+    document.getElementById('field4').style.display = n >= 4 ? '' : 'none';
+  }
+  setCount(4);
+
+  // ── Numpad ──
+  function numpadPress(v) {
+    const s = currentInput + String(v);
+    const num = parseInt(s);
+    if (num > 180) return;
+    currentInput = String(num);
+    updateDisplay();
+  }
+  function numpadDel() {
+    currentInput = currentInput.slice(0, -1);
+    updateDisplay();
+  }
+  function setQuick(n) {
+    currentInput = String(n);
+    updateDisplay();
+  }
+  function updateDisplay() {
+    const el = document.getElementById('scoreDisplay');
+    if (!currentInput) {
+      el.textContent = '–';
+      el.classList.remove('has-value', 'error');
+    } else {
+      el.textContent = currentInput;
+      el.classList.add('has-value');
+      el.classList.remove('error');
+    }
+  }
+
+  // ── Start ──
+  function startGame() {
+    const names = [
+      document.getElementById('name1').value.trim() || 'Hráč 1',
+      document.getElementById('name2').value.trim() || 'Hráč 2',
+      playerCount >= 3 ? (document.getElementById('name3').value.trim() || 'Hráč 3') : null,
+      playerCount >= 4 ? (document.getElementById('name4').value.trim() || 'Hráč 4') : null,
+    ].filter(Boolean);
+
+    players = names.map(name => ({
+      name, score: 501, rounds: 0, lastScore: null, finished: false, finishRound: 0
+    }));
+    currentPlayer = 0;
+    roundNumber = 1;
+    history = [];
+    gameOver = false;
+    currentInput = '';
+
+    const label = playerCount === 2 ? '2 Hráči' : playerCount === 3 ? '3 Hráči' : '4 Hráči';
+    document.getElementById('mainSubtitle').textContent = `Šipky · ${label}`;
+    document.getElementById('setupScreen').classList.add('hidden');
+    document.getElementById('mainApp').style.display = '';
+
+    renderPlayers();
+    updateTurnBar();
+    updateDisplay();
+  }
+
+  // ── Render ──
+  function renderPlayers() {
+    const c = document.getElementById('playersContainer');
+    c.innerHTML = '';
+    players.forEach((p, i) => {
+      const div = document.createElement('div');
+      div.className = 'player-card' +
+        (i === currentPlayer && !gameOver ? ' active' : '') +
+        (p.finished ? ' winner' : '');
+      const sc = p.score <= 50 ? 'danger' : p.score <= 150 ? 'safe' : 'normal';
+      const lastTxt = p.lastScore !== null ? `Poslední: ${p.lastScore} b` : 'Ještě nehrál';
+      div.innerHTML = `
+        <div class="player-num">${i + 1}</div>
+        <div class="player-info">
+          <div class="name">${p.name}${p.finished ? ' 🏆' : ''}</div>
+          <div class="stats">${p.rounds} kol · ${lastTxt}</div>
+        </div>
+        <div class="score-block">
+          <div class="score-big ${sc}">${p.score}</div>
+          <div class="score-label">zbývá</div>
+        </div>
+      `;
+      c.appendChild(div);
+    });
+  }
+
+  function updateTurnBar() {
+    const p = players[currentPlayer];
+    document.getElementById('currentName').textContent = p.name;
+    document.getElementById('roundInfo').textContent = `Kolo ${roundNumber}`;
+    document.getElementById('inputWho').textContent = `${p.name} — součet 3 hodů`;
+  }
+
+  // ── Confirm ──
+  function confirmScore() {
+    if (gameOver || !currentInput) return;
+    const val = parseInt(currentInput);
+    if (isNaN(val) || val < 0 || val > 180) { flashError(); return; }
+
+    const p = players[currentPlayer];
+    const newScore = p.score - val;
+
+    if (newScore < 0) {
+      showToast('Přehozeno!', `Max. lze hodit ${p.score}. Zkus znovu.`, 2000);
+      flashError();
+      currentInput = '';
+      updateDisplay();
+      return;
+    }
+
+    // Snapshot for undo
+    history.unshift({
+      playerIdx: currentPlayer,
+      prevScore: p.score,
+      val,
+      roundNumber,
+      prevRounds: p.rounds,
+      prevLastScore: p.lastScore,
+      prevFinished: p.finished,
+      prevFinishRound: p.finishRound,
+    });
+    updateHistoryPanel();
+
+    p.score = newScore;
+    p.rounds++;
+    p.lastScore = val;
+    currentInput = '';
+    updateDisplay();
+
+    if (newScore === 0) {
+      p.finished = true;
+      p.finishRound = p.rounds;
+      renderPlayers();
+      checkGameEnd();
+      return;
+    }
+
+    nextPlayer();
+  }
+
+  function flashError() {
+    const el = document.getElementById('scoreDisplay');
+    el.classList.add('error');
+    setTimeout(() => el.classList.remove('error'), 350);
+  }
+
+  function nextPlayer() {
+    const prev = currentPlayer;
+    currentPlayer = (currentPlayer + 1) % players.length;
+    if (currentPlayer <= prev) roundNumber++;
+    // Skip finished
+    let tries = 0;
+    while (players[currentPlayer].finished && tries < players.length) {
+      const p2 = currentPlayer;
+      currentPlayer = (currentPlayer + 1) % players.length;
+      if (currentPlayer <= p2) roundNumber++;
+      tries++;
+    }
+    renderPlayers();
+    updateTurnBar();
+  }
+
+  // ── Undo ──
+  function undoLast() {
+    if (history.length === 0) return;
+    const snap = history.shift();
+    const p = players[snap.playerIdx];
+    p.score = snap.prevScore;
+    p.rounds = snap.prevRounds;
+    p.lastScore = snap.prevLastScore;
+    p.finished = snap.prevFinished;
+    p.finishRound = snap.prevFinishRound;
+    roundNumber = snap.roundNumber;
+    currentPlayer = snap.playerIdx;
+    currentInput = '';
+    gameOver = false;
+    document.getElementById('endScreen').classList.remove('show');
+    updateHistoryPanel();
+    renderPlayers();
+    updateTurnBar();
+    updateDisplay();
+    showToast('Vráceno', `${p.name}: +${snap.val} zpět`, 1500);
+  }
+
+  // ── End check ──
+  function checkGameEnd() {
+    const notDone = players.filter(p => !p.finished);
+    const done = players.filter(p => p.finished);
+    if (notDone.length === 0) { endGame(); return; }
+    if (done.length === 1) {
+      showToast('🏆 VÝHRA!', `${done[0].name} vyhrál/a!`, 2500);
+      setTimeout(() => {
+        if (players.filter(p => !p.finished).length === 0) { endGame(); return; }
+        nextPlayer();
+      }, 1800);
+    } else {
+      nextPlayer();
+    }
+  }
+
+  function endGame() {
+    gameOver = true;
+    const sorted = [...players].sort((a, b) => {
+      if (a.finished && b.finished) return a.finishRound - b.finishRound;
+      if (a.finished) return -1;
+      if (b.finished) return 1;
+      return a.score - b.score;
+    });
+    const pClasses = ['first', 'second', 'third', 'fourth'];
+    const pNames = ['1.', '2.', '3.', '4.'];
+    const rc = document.getElementById('resultsContainer');
+    rc.innerHTML = '';
+    sorted.forEach((p, i) => {
+      const row = document.createElement('div');
+      row.className = `result-row ${pClasses[i] || ''}`;
+      row.innerHTML = `
+        <div class="result-place">${pNames[i]}</div>
+        <div class="result-info">
+          <div class="rname">${p.name}</div>
+          <div class="rstat">${p.rounds} kol · ${p.finished ? 'Dokončeno ✓' : 'Zbývá ' + p.score}</div>
+        </div>
+        <div class="result-score">${p.score}</div>
+      `;
+      rc.appendChild(row);
+    });
+    setTimeout(() => document.getElementById('endScreen').classList.add('show'),
+      players.filter(p => p.finished).length === 1 ? 2800 : 600);
+  }
+
+  function restartGame() {
+    document.getElementById('endScreen').classList.remove('show');
+    document.getElementById('mainApp').style.display = 'none';
+    document.getElementById('setupScreen').classList.remove('hidden');
+    players.forEach((p, i) => {
+      const el = document.getElementById('name' + (i + 1));
+      if (el) el.value = p.name;
+    });
+    setCount(playerCount);
+  }
+
+  function showToast(title, msg, duration) {
+    const t = document.getElementById('toast');
+    document.getElementById('toastTitle').textContent = title;
+    document.getElementById('toastMsg').textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._t);
+    t._t = setTimeout(() => t.classList.remove('show'), duration || 2000);
+  }
+
+  function toggleHistory() {
+    historyOpen = !historyOpen;
+    document.getElementById('historyList').classList.toggle('open', historyOpen);
+    document.getElementById('histArrow').textContent = historyOpen ? '▲' : '▼';
+  }
+
+  function updateHistoryPanel() {
+    const list = document.getElementById('historyList');
+    list.innerHTML = '';
+    history.slice(0, 15).forEach(h => {
+      const p = players[h.playerIdx];
+      const item = document.createElement('div');
+      item.className = 'history-item';
+      item.innerHTML = `<span>Kolo ${h.roundNumber} · ${p.name}</span><span>${h.val} b → zbývá ${h.prevScore - h.val}</span>`;
+      list.appendChild(item);
+    });
+  }
+</script>
+</body>
+</html>
